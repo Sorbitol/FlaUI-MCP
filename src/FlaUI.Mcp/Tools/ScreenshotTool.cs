@@ -30,7 +30,7 @@ public class ScreenshotTool : ToolBase
     public override string Name => "windows_screenshot";
 
     /// <inheritdoc />
-    public override string Description => 
+    public override string Description =>
         "Take a screenshot of a window or specific element. Returns the image as base64-encoded PNG. " +
         "Window captures attempt a background-friendly native capture first, then fall back to standard capture.";
 
@@ -64,7 +64,7 @@ public class ScreenshotTool : ToolBase
     };
 
     /// <inheritdoc />
-    public override Task<McpToolResult> ExecuteAsync(JsonElement? arguments)
+    public override async Task<McpToolResult> ExecuteAsync(JsonElement? arguments)
     {
         var handle = GetStringArgument(arguments, "handle");
         var refId = GetStringArgument(arguments, "ref");
@@ -74,7 +74,7 @@ public class ScreenshotTool : ToolBase
         // Validate savePath is absolute if provided
         if (!string.IsNullOrEmpty(savePath) && !Path.IsPathFullyQualified(savePath))
         {
-            return Task.FromResult(ErrorResult($"savePath must be an absolute path: {savePath}"));
+            return ErrorResult($"savePath must be an absolute path: {savePath}");
         }
 
         try
@@ -90,7 +90,7 @@ public class ScreenshotTool : ToolBase
                 var element = _elementRegistry.GetElement(refId);
                 if (element == null)
                 {
-                    return Task.FromResult(ErrorResult($"Element not found: {refId}"));
+                    return ErrorResult($"Element not found: {refId}");
                 }
                 capture = Capture.Element(element);
             }
@@ -99,14 +99,17 @@ public class ScreenshotTool : ToolBase
                 var window = _sessionManager.GetWindow(handle);
                 if (window == null)
                 {
-                    return Task.FromResult(ErrorResult($"Window not found: {handle}"));
+                    return ErrorResult($"Window not found: {handle}");
                 }
 
                 if (NativeWindowCapture.TryCaptureWindow(window, out var backgroundImage, out _))
                 {
-                    return Task.FromResult(ImageResult(backgroundImage, "image/png"));
+                    return BuildImageResult(backgroundImage, savePath);
                 }
 
+                // Focus the window first to ensure we capture the correct one
+                window.Focus();
+                await Task.Delay(200);
                 capture = Capture.Element(window);
             }
             else
@@ -115,7 +118,7 @@ public class ScreenshotTool : ToolBase
                 var focusedElement = _sessionManager.Automation.FocusedElement();
                 if (focusedElement == null)
                 {
-                    return Task.FromResult(ErrorResult("No focused window found"));
+                    return ErrorResult("No focused window found");
                 }
 
                 // Walk up to find the window
@@ -127,63 +130,70 @@ public class ScreenshotTool : ToolBase
 
                 if (current == null)
                 {
-                    return Task.FromResult(ErrorResult("Could not find window for focused element"));
+                    return ErrorResult("Could not find window for focused element");
                 }
 
                 var currentWindow = current.AsWindow();
                 if (currentWindow != null && NativeWindowCapture.TryCaptureWindow(currentWindow, out var backgroundImage, out _))
                 {
-                    return Task.FromResult(ImageResult(backgroundImage, "image/png"));
+                    return BuildImageResult(backgroundImage, savePath);
                 }
 
                 capture = Capture.Element(current);
             }
 
             using var stream = new MemoryStream();
-            capture.Bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+            using (capture)
+            {
+                capture.Bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+            }
             var imageData = stream.ToArray();
 
-            // Save to file if savePath is provided
-            if (!string.IsNullOrEmpty(savePath))
-            {
-                try
-                {
-                    var directory = Path.GetDirectoryName(savePath);
-                    if (!string.IsNullOrEmpty(directory))
-                    {
-                        Directory.CreateDirectory(directory);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    return Task.FromResult(ErrorResult($"Failed to create directory for screenshot: {ex.Message}"));
-                }
-
-                try
-                {
-                    File.WriteAllBytes(savePath, imageData);
-                }
-                catch (Exception ex)
-                {
-                    return Task.FromResult(ErrorResult($"Failed to save screenshot to {savePath}: {ex.Message}"));
-                }
-
-                var absolutePath = Path.GetFullPath(savePath);
-                return Task.FromResult(new McpToolResult
-                {
-                    Content = new List<McpContent>
-                    {
-                        new() { Type = "text", Text = $"Screenshot saved to {absolutePath}" },
-                        new() { Type = "image", Data = Convert.ToBase64String(imageData), MimeType = "image/png" }
-                    }
-                });
-            }
-
-            return Task.FromResult(ImageResult(imageData, "image/png"));
+            return BuildImageResult(imageData, savePath);
         }
         catch (Exception ex)
         {
-            return Task.FromResult(ErrorResult($"Failed to capture screenshot: {ex.Message}"));
+            return ErrorResult($"Failed to capture screenshot: {ex.Message}");
         }
+    }
+
+    private McpToolResult BuildImageResult(byte[] imageData, string? savePath)
+    {
+        if (string.IsNullOrEmpty(savePath))
+        {
+            return ImageResult(imageData, "image/png");
+        }
+
+        try
+        {
+            var directory = Path.GetDirectoryName(savePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+        }
+        catch (Exception ex)
+        {
+            return ErrorResult($"Failed to create directory for screenshot: {ex.Message}");
+        }
+
+        try
+        {
+            File.WriteAllBytes(savePath, imageData);
+        }
+        catch (Exception ex)
+        {
+            return ErrorResult($"Failed to save screenshot to {savePath}: {ex.Message}");
+        }
+
+        var absolutePath = Path.GetFullPath(savePath);
+        return new McpToolResult
+        {
+            Content = new List<McpContent>
+            {
+                new() { Type = "text", Text = $"Screenshot saved to {absolutePath}" },
+                new() { Type = "image", Data = Convert.ToBase64String(imageData), MimeType = "image/png" }
+            }
+        };
     }
 }
