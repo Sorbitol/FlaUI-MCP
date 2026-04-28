@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Solution file (`FlaUI.Mcp.slnx`)
 - xUnit test project (`tests/FlaUI.Mcp.Tests`) with DPI regression test
 - `savePath` parameter for `windows_screenshot` — optionally save captured screenshots to disk as PNG files
+- **Integration test framework** with purpose-built WinForms (.NET Framework 4.8.1) and WPF (.NET 8) test applications
+  - WinFormsTestApp: buttons, forms, 50-row DataGridView, TreeView, dialog launchers
+  - WpfTestApp: equivalent WPF controls for cross-framework validation
+  - 13 integration tests covering snapshot, click, and text tools
+  - Shared test fixture for stable window handles across test runs
 
 ### Improved
 - `windows_screenshot` now captures background (occluded) windows using the native `PrintWindow` API with `PW_RENDERFULLCONTENT`, falling back to standard capture when unavailable. No admin rights required.
