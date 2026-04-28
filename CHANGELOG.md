@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README documentation entry for the new tool in the Available Tools table
 - Solution file (`FlaUI.Mcp.slnx`)
 - xUnit test project (`tests/FlaUI.Mcp.Tests`) with DPI regression test
+- `savePath` parameter for `windows_screenshot` — optionally save captured screenshots to disk as PNG files
 
 ### Improved
 - `windows_screenshot` now captures background (occluded) windows using the native `PrintWindow` API with `PW_RENDERFULLCONTENT`, falling back to standard capture when unavailable. No admin rights required.
