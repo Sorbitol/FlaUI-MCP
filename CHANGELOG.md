@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Registration of `windows_send_keys` in the server tool registry
 - README documentation entry for the new tool in the Available Tools table
 
+### Improved
+- `windows_screenshot` now captures background (occluded) windows using the native `PrintWindow` API with `PW_RENDERFULLCONTENT`, falling back to standard capture when unavailable. No admin rights required.
+
 ## [0.1.0] - 2024-02-02
 
 ### Added
