@@ -95,9 +95,10 @@ Or using `dotnet run`:
 | `windows_snapshot` | Get accessibility tree with element refs |
 | `windows_click` | Click an element by ref |
 | `windows_type` | Type text into an element |
+| `windows_send_keys` | Send key presses or key chords (e.g. Ctrl+Right) |
 | `windows_fill` | Clear and fill a text field |
 | `windows_get_text` | Get text content of an element |
-| `windows_screenshot` | Capture window/element as PNG |
+| `windows_screenshot` | Capture window/element as PNG (optionally save to file) |
 | `windows_list_windows` | List all open windows |
 | `windows_focus` | Bring a window to foreground |
 | `windows_close` | Close a window |
@@ -146,6 +147,21 @@ dotnet build src/FlaUI.Mcp
 # Run
 dotnet run --project src/FlaUI.Mcp
 ```
+
+## Testing
+
+The project includes integration tests that launch purpose-built WinForms and WPF test applications and exercise the MCP tools against real Windows UI controls.
+
+```powershell
+# Build the test apps first
+dotnet build tests/TestApps/WinFormsTestApp
+dotnet build tests/TestApps/WpfTestApp
+
+# Run integration tests
+dotnet test tests/FlaUI.Mcp.IntegrationTests
+```
+
+> **Note:** Tests require a Windows desktop environment (they launch GUI applications) and cannot run in headless CI.
 
 ## Architecture
 
